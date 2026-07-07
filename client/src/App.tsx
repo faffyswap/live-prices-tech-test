@@ -50,7 +50,8 @@ function App() {
     }
   }, [])
 
-  const controlsDisabled = isLoading || fetchError !== null || items.length !== 10
+  const controlsDisabled = isLoading || fetchError !== null || items.length === 0
+  const rowCount = new Intl.NumberFormat().format(items.length)
 
   return (
     <main className="app-shell">
@@ -71,7 +72,7 @@ function App() {
         <p className={`status-pill status-${status}`} role="status" aria-live="polite">
           {getStatusLabel(status, isLoading, fetchError)}
         </p>
-        <p className="row-count">{items.length} / 10 rows</p>
+        <p className="row-count">{rowCount} rows</p>
       </section>
 
       {fetchError ? (

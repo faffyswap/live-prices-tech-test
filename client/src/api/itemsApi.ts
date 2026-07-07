@@ -5,7 +5,7 @@ export const API_BASE_URL = getApiBaseUrl()
 
 let initialItemsRequest: Promise<PriceRow[]> | null = null
 
-/** Loads the initial 10-row snapshot once and reuses it during the session. */
+/** Loads the initial snapshot once and reuses it during the session. */
 export function fetchInitialItems(): Promise<PriceRow[]> {
   initialItemsRequest ??= fetchItems()
 
@@ -33,8 +33,8 @@ async function fetchItems(): Promise<PriceRow[]> {
 
   const parsedItems = parsePriceItems(await response.json())
 
-  if (parsedItems.length !== 10) {
-    throw new Error(`Expected 10 items, received ${parsedItems.length}.`)
+  if (parsedItems.length === 0) {
+    throw new Error('Expected at least one item, received none.')
   }
 
   return parsedItems.map(toPriceRow)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LivePrices.Api.Contracts;
 
 namespace LivePrices.Api.Services;
@@ -7,18 +8,11 @@ namespace LivePrices.Api.Services;
 /// </summary>
 public sealed class InMemoryPriceStore : IPriceStore
 {
-    private static readonly string[] Names =
+    private const string SeedFileName = "stocks.json";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        "Northwind Copper",
-        "Contoso Solar",
-        "Fabrikam Cloud",
-        "Adventure Steel",
-        "Tailspin Foods",
-        "Proseware Energy",
-        "Alpine Retail",
-        "Blue Yonder Freight",
-        "Coho Finance",
-        "Datum Robotics"
+        PropertyNameCaseInsensitive = true
     };
 
     private readonly object _lock = new();
@@ -26,19 +20,13 @@ public sealed class InMemoryPriceStore : IPriceStore
     private readonly List<PriceItem> _items;
 
     /// <summary>
-    /// Seeds the exercise's fixed set of ten display items.
+    /// Seeds the display items from the generated stock fixture.
     /// </summary>
-    public InMemoryPriceStore()
+    public InMemoryPriceStore(IHostEnvironment environment)
     {
         var seededAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-        _items = Names
-            .Select((name, index) => new PriceItem(
-                Id: index + 1,
-                Name: name,
-                Price: 100 + (index * 7.5),
-                UpdatedAt: seededAt))
-            .ToList();
+        _items = LoadSeedItems(environment.ContentRootPath, seededAt);
     }
 
     /// <inheritdoc />
@@ -98,4 +86,67 @@ public sealed class InMemoryPriceStore : IPriceStore
     {
         return Math.Round(price, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// Loads, validates, and timestamps the JSON seed data used to initialise the live store.
+    /// </summary>
+    private static List<PriceItem> LoadSeedItems(string contentRootPath, long seededAt)
+    {
+        var seedFilePath = GetSeedFilePath(contentRootPath);
+
+        using var seedStream = File.OpenRead(seedFilePath);
+        var seedItems = JsonSerializer.Deserialize<List<SeedPriceItem>>(seedStream, JsonOptions);
+
+        if (seedItems is null || seedItems.Count == 0)
+        {
+            throw new InvalidOperationException($"Stock seed file '{seedFilePath}' did not contain any items.");
+        }
+
+        var seenIds = new HashSet<int>();
+
+        // Validate while projecting so malformed fixture data fails startup
+        // before the API can serve a partial or inconsistent feed.
+        return seedItems.Select(seed =>
+        {
+            if (seed.Id <= 0)
+            {
+                throw new InvalidOperationException($"Stock seed file '{seedFilePath}' contains an invalid id.");
+            }
+
+            if (!seenIds.Add(seed.Id))
+            {
+                throw new InvalidOperationException($"Stock seed file '{seedFilePath}' contains duplicate id {seed.Id}.");
+            }
+
+            if (string.IsNullOrWhiteSpace(seed.Name))
+            {
+                throw new InvalidOperationException($"Stock seed file '{seedFilePath}' contains a blank name for id {seed.Id}.");
+            }
+
+            if (!double.IsFinite(seed.Price) || seed.Price <= 0)
+            {
+                throw new InvalidOperationException($"Stock seed file '{seedFilePath}' contains an invalid price for id {seed.Id}.");
+            }
+
+            return new PriceItem(
+                Id: seed.Id,
+                Name: seed.Name,
+                Price: RoundPrice(seed.Price),
+                UpdatedAt: seededAt);
+        }).ToList();
+    }
+
+    private static string GetSeedFilePath(string contentRootPath)
+    {
+        var contentRootSeedFilePath = Path.Combine(contentRootPath, "Data", SeedFileName);
+
+        if (File.Exists(contentRootSeedFilePath))
+        {
+            return contentRootSeedFilePath;
+        }
+
+        return Path.Combine(AppContext.BaseDirectory, "Data", SeedFileName);
+    }
+
+    private sealed record SeedPriceItem(int Id, string Name, double Price);
 }

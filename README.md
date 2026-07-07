@@ -1,6 +1,6 @@
 # Live Prices - React / .NET Tech Test
 
-A small full-stack demo: a 10-row live price dashboard. A .NET 8 minimal API
+A small full-stack demo: a data-file driven live price dashboard. A .NET 8 minimal API
 pushes price updates over SignalR once a second; a React + TypeScript client
 renders them and shows direction (up / down / flat) without ever reordering
 rows.
@@ -17,7 +17,7 @@ ASP.NET Core 8 API (:5055)
   ^
   | SignalR /hubs/prices, one compact PriceUpdateBatch per second
   |
-PeriodicTimer -> InMemoryPriceStore (10 items, thread-safe)
+PeriodicTimer -> InMemoryPriceStore (data-file items, thread-safe)
 ```
 
 ## Stack
@@ -55,7 +55,7 @@ scoped to exactly this origin in development. Override the API location with the
 
 ## Behaviour
 
-- On load, the client fetches the 10-item snapshot once over REST and displays
+- On load, the client fetches the full data-file snapshot once over REST and displays
   it before any subscription starts.
 - **Subscribe** lazy-loads `@microsoft/signalr`, opens one SignalR connection,
   and registers one update handler.
@@ -67,8 +67,8 @@ scoped to exactly this origin in development. Override the API location with the
   price to whatever is currently on screen, so the server never sends direction.
 - Rows omitted from a tick are marked `flat`, so a previous up/down indicator
   cannot linger after a no-change tick.
-- The table renders a small virtualized window plus spacer rows. At 10 rows this
-  is not noticeable, but the rendering path stays bounded if the list grows.
+- The table renders a small virtualized window plus spacer rows, so the rendering
+  path stays bounded as the stock dataset grows.
 
 ## How traffic is kept to a minimum
 
@@ -112,7 +112,8 @@ Automated tests were left out to stay inside the exercise's stated time box.
 
 ## Assumptions
 
-- Prices are simulated in-memory; there is no real upstream feed.
+- Prices are simulated in-memory from `server/LivePrices.Api/Data/stocks.json`;
+  there is no real upstream feed.
 - A single server instance is assumed; there is no SignalR scale-out backplane.
 - `double` is adequate for these simulated display prices.
 
