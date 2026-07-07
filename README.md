@@ -5,6 +5,8 @@ pushes price updates over SignalR once a second; a React + TypeScript client
 renders them and shows direction (up / down / flat) without ever reordering
 rows.
 
+![alt text](image.png)
+
 ## Architecture
 
 ```
