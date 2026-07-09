@@ -134,7 +134,7 @@ Automated tests were left out to stay inside the exercise's stated time box.
 - Authentication/authorisation, persistence, observability, and CI, if this
   were headed to production.
 
-## Verify
+## Usage
 
 ```bash
 dotnet build          # from server/LivePrices.Api
