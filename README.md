@@ -5,6 +5,14 @@ pushes price updates over SignalR once a second; a React + TypeScript client
 renders them and shows direction (up / down / flat) without ever reordering
 rows.
 
+## Usage
+
+```bash
+dotnet run          # from server/LivePrices.Api
+npm install         # from client
+npm run dev         # from client
+```
+
 ![alt text](image.png)
 
 ## Architecture
@@ -133,11 +141,3 @@ Automated tests were left out to stay inside the exercise's stated time box.
   with deterministic price sequences.
 - Authentication/authorisation, persistence, observability, and CI, if this
   were headed to production.
-
-## Usage
-
-```bash
-dotnet build          # from server/LivePrices.Api
-npm run lint           # from client
-npm run build          # from client
-```
